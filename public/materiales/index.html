@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#154c42" />
+  <meta name="description" content="Registro de materiales por recoger o retirar con mapa, GPS, fotografías y exportación Excel/PDF." />
+  <title>Recojo de Materiales | Base de datos y fotografías en la nube</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="preconnect" href="https://tile.openstreetmap.org" />
+  <!-- Hash SHA-256 verificado de la hoja de estilos oficial Leaflet 1.9.4. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'" />
+  <style>
+    :root { --green:#154c42;--green2:#0e6e60;--ink:#1d302f;--muted:#5e7771;--border:#dce6e2;--bg:#f4f8f5;--amber:#e8a23b;--white:#fff;--focus:#247a63 }
+    * { box-sizing:border-box } html { scroll-behavior:smooth } body {margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif} button,input,textarea{font:inherit}
+    button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #88cdb8;outline-offset:2px}
+    .top{background:var(--green);color:white;padding:18px 24px;display:flex;justify-content:center;box-shadow:0 3px 9px #072b241a}
+    .top-inner{max-width:1040px;width:100%;display:flex;gap:12px;align-items:center}.logo{background:#ffffff19;border:1px solid #ffffff40;border-radius:14px;padding:10px;width:48px;height:48px;display:grid;place-items:center;font-size:25px}.brand{font-size:20px;font-weight:800;letter-spacing:-.6px}.smalltop{font-size:12px;opacity:.82}
+    main{max-width:1020px;margin:0 auto;padding:28px 18px 70px}.hero{margin:0 0 21px}.eyebrow{text-transform:uppercase;letter-spacing:.12em;color:var(--green2);font-size:12px;font-weight:800}.hero h1{margin:4px 0 8px;letter-spacing:-.8px;font-size:clamp(27px,4.8vw,37px);line-height:1.15}.hero p{margin:0;color:var(--muted);max-width:650px}.steps{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 24px}.steps span{border:1px solid #cbdcd5;border-radius:22px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--green)}
+    .card{background:white;border:1px solid var(--border);border-radius:18px;margin-bottom:16px;overflow:hidden;box-shadow:0 5px 20px #1852440a}.card-head{padding:20px 22px 8px;display:flex;gap:11px;align-items:flex-start}.number{background:#e5f2ed;color:var(--green);width:31px;height:31px;display:grid;place-items:center;border-radius:10px;font-weight:800;flex-shrink:0}.card-head h2{font-size:20px;margin:1px 0 3px;letter-spacing:-.3px}.card-head p{color:var(--muted);font-size:13px;margin:0}.card-body{padding:12px 22px 23px}.label{display:block;font-size:13px;font-weight:750;margin:0 0 7px}.req{color:#b4571c}.field{margin-bottom:18px}.field:last-child{margin-bottom:0}input[type=text],textarea{background:white;width:100%;border:1.5px solid #cbdad4;border-radius:11px;padding:13px 14px;color:var(--ink)}input[type=text]::placeholder,textarea::placeholder{color:#8c9e99}textarea{resize:vertical;min-height:100px}.help{font-size:12px;color:var(--muted);margin:6px 0 0}
+    .locate{background:var(--green);color:white;border:0;cursor:pointer;padding:12px 17px;border-radius:11px;font-size:14px;font-weight:750;display:inline-flex;gap:9px;align-items:center}.locate:hover{background:#0b3c34}.locate:disabled{opacity:.62;cursor:wait}.ghost{background:#e8f2ed;color:var(--green);border:1px solid #cadcd3;border-radius:11px;padding:11px 14px;cursor:pointer;font-size:13px;font-weight:700}.buttons{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.map{height:295px;width:100%;border-radius:14px;overflow:hidden;border:1px solid #cadad2;background:#deede6;z-index:0}.coordinate{background:#f1f7f3;border:1px solid #d8e9df;border-radius:10px;padding:11px 12px;margin-top:10px;font-size:12px;color:#39675c;display:flex;gap:7px;align-items:center;flex-wrap:wrap}.coordinate strong{color:var(--green)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.upload{border:2px dashed #a4c6b7;border-radius:14px;text-align:center;padding:24px 12px;background:#f7fbf8;cursor:pointer;display:block}.upload strong{display:block;margin-top:6px}.upload small{color:var(--muted);display:block;margin-top:3px}.upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.upload:focus-within{outline:3px solid #88cdb8}.photo-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.photo-item{position:relative;min-width:0}.photo-item img{height:100px;width:100%;object-fit:cover;border:1px solid var(--border);border-radius:9px}.photo-item small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:11px;color:var(--muted)}
+    .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.choice{border:1.5px solid #cfded7;cursor:pointer;border-radius:12px;padding:12px 8px;text-align:center;font-weight:750;font-size:13px;background:white}.choice input{position:absolute;opacity:0}.choice:has(input:checked){border-color:var(--green2);background:#e8f5ed;color:var(--green)}.choice span{display:block;font-size:20px;margin-bottom:4px}.check{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:13px}.check input{margin-top:4px;accent-color:var(--green2)}
+    .submit{background:#d87e25;color:white;font-size:16px;border:0;cursor:pointer;border-radius:13px;width:100%;padding:17px;font-weight:800}.submit:hover{background:#b96719}.fineprint{font-size:12px;color:var(--muted);text-align:center;margin:12px 0 0}.notice{background:#fdf2d8;color:#6f4b16;border:1px solid #f1d99a;padding:13px 15px;border-radius:12px;margin:0 0 18px;font-size:13px}.message{display:none;padding:14px 16px;margin-top:14px;border-radius:12px;font-size:13px}.message.error{display:block;background:#fff0ec;color:#8d3122;border:1px solid #ffd0c6}.message.ok{display:block;background:#e9f5ed;color:#155842;border:1px solid #add5bd}.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}.postsubmit{display:none;border:1px solid #a9d3be;border-radius:14px;padding:17px;margin-top:14px;background:#eefaf1}.postsubmit h3{margin:0 0 5px;color:var(--green)}.postsubmit p{margin:0 0 13px;font-size:13px;color:var(--muted)}.postsubmit .buttons{margin:0}.mobile-hint{font-size:12px;color:var(--muted);margin:7px 0 0}
+    @media(max-width:640px){main{padding:23px 13px 50px}.card-head{padding:17px 16px 7px}.card-body{padding:12px 16px 18px}.grid{grid-template-columns:1fr}.map{height:265px}.brand{font-size:18px}.photo-item img{height:80px}.steps{gap:6px}.steps span{padding:5px 9px}.choices{gap:6px}.choice{font-size:12px;padding:10px 4px}}
+
+    .map-status{font-size:12px;line-height:1.45;margin:8px 0 0;color:#47665b}.map-status.warn{color:#9c491c}.map-status.ok{color:#126247}.map-status.error{color:#922f22}
+    .map .leaflet-container{font:inherit}.map .leaflet-control-attribution{font-size:10px}
+    .pick-gallery{display:inline-flex;align-items:center;justify-content:center}
+    .pick-gallery input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+    .photo-item .remove-photo{width:100%;margin-top:4px;border:1px solid #cbdad4;background:#fff;color:#a12a24;border-radius:6px;padding:5px;font-size:12px;cursor:pointer}
+    .backup-options{border-top:1px solid var(--border);margin-top:20px;padding-top:13px}.backup-options summary{color:var(--green);cursor:pointer;font-size:13px;font-weight:700}.backup-options p{margin:9px 0}
+  
+    .native-camera-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+    .voice-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:7px}
+    .voice-tools button{min-height:40px;padding:7px 12px;font-size:14px}
+    .voice-status{font-size:12px;color:var(--muted,#52665d);flex:1;min-width:120px}
+    .voice-tools button[aria-pressed=true]{background:#8e2727;color:white;border-color:#8e2727}
+    .edit-banner{background:#eaf5ef;border:1px solid #b9d8c5;border-radius:12px;padding:12px;margin:12px 0}
+    .edit-banner[hidden]{display:none}
+    #reportForm[hidden],#homeMenu[hidden]{display:none!important}
+    </style>
+</head>
+<body>
+<nav style="max-width:1100px;margin:10px auto;padding:0 16px"><a href="/" style="display:inline-block;padding:10px 14px;border:1px solid #94a3b8;border-radius:10px;background:white;color:#17415a;font:600 14px system-ui;text-decoration:none">← Menú principal</a></nav>
+<header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">🚛</div><div><div class="brand">Recojo de Materiales</div><div class="smalltop">Registro de materiales por recoger o retirar</div></div></div></header>
+<main>
+  <div id="homeMessage" class="message" role="status" aria-live="polite"></div>
+  <div id="postsubmit" class="postsubmit" style="margin:0 0 18px"><h3 id="successTitle" role="status" aria-live="polite">✓ Reporte registrado correctamente</h3><p id="reportSummary"></p><div class="buttons"><button type="button" id="downloadExcel" class="locate">↓ Descargar este reporte en Excel</button><button type="button" id="printLatest" class="ghost">↓ Descargar este reporte en PDF</button><button type="button" id="newReport" class="ghost">Nuevo reporte</button></div><p class="help">El PDF incluye las fotografías; el Excel incluye enlaces que abren las fotos mientras el servidor esté encendido. Para mover Excel y fotos juntos sin servidor, descarga el paquete ZIP.</p></div>
+  <section class="hero" id="homeMenu"><div class="eyebrow">Registro de campo</div><h1>Registra un material por recoger</h1><button type="button" class="locate" id="openNewReport" style="margin-top:18px">＋ Nuevo reporte</button></section>
+  <form id="reportForm" novalidate hidden>
+    <div class="buttons"><button type="button" class="ghost" id="backMenu">← Volver al menú</button></div>
+    <div id="editBanner" class="edit-banner" hidden><strong id="editTitle"></strong><p class="help">Los cambios se guardan en el mismo registro.</p><button type="button" id="cancelEdit" class="ghost">Cancelar edición</button></div>
+    <section class="card"><header class="card-head"><span class="number">1</span><div><h2>Ubicación del material</h2><p>Obtén tu ubicación o coloca el marcador manualmente.</p></div></header><div class="card-body"><div class="buttons"><button type="button" id="gpsButton" class="locate">◎ Usar mi ubicación GPS</button><button type="button" class="ghost" id="clearMarker">Borrar marcador</button><button type="button" class="ghost" id="retryMap">↻ Actualizar mapa</button></div><div id="map" class="map" role="application" aria-label="Mapa para seleccionar la ubicación del material"></div><p id="mapStatus" class="map-status" role="status" aria-live="polite">Cargando calles de OpenStreetMap…</p><p class="mobile-hint">Toca el mapa para señalar el material a recoger. Puedes arrastrar el marcador para ajustar el punto exacto.</p><div class="coordinate" id="coords" aria-live="polite">📍 <strong>Sin ubicación seleccionada.</strong> Puedes marcar el lugar en el mapa.</div></div></section>
+    <section class="card"><header class="card-head"><span class="number">2</span><div><h2>Dirección y referencia</h2><p>Ayuda a encontrar el material con mayor facilidad.</p></div></header><div class="card-body"><div class="field"><label class="label" for="via">Calle o avenida <span class="req">*</span></label><input type="text" id="via" required maxlength="130" placeholder="Ej.: Av. de la Cultura, cuadra 12" autocomplete="street-address" /></div><div class="field"><label class="label" for="referencia">Referencia de ubicación</label><input type="text" id="referencia" maxlength="180" placeholder="Ej.: Frente al colegio, lado derecho" /></div></div></section>
+    <section class="card"><header class="card-head"><span class="number">3</span><div><h2>Fotografías</h2><p>Adjunta entre 1 y 3 imágenes que permitan identificar el material.</p></div></header><div class="card-body">
+      <div class="buttons">
+        <button type="button" id="nativeCameraButton" class="locate">📷 Cámara del celular</button>
+        <input id="nativeCamera" class="native-camera-input" type="file" accept="image/*" capture="environment" tabindex="-1" aria-label="Tomar fotografía con la cámara del dispositivo" />
+        <label class="ghost pick-gallery" for="photos">🖼️ Seleccionar de galería<input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photoHelp" /></label>
+      </div>
+      <div class="photo-list" id="photoPreview"></div>
+      <p class="help" id="photoHelp" aria-live="polite">Usa «Cámara del celular» para tomar fotos con los controles del dispositivo, o selecciona imágenes de la galería. Máximo 3 fotografías.</p>
+    </div></section>
+    <section class="card"><header class="card-head"><span class="number">4</span><div><h2>Material a recoger o retirar</h2><p>Escribe únicamente qué material debe ser recogido o retirado del lugar.</p></div></header><div class="card-body"><div class="field"><label class="label" for="material">¿Qué material se debe recoger o retirar? <span class="req">*</span></label><textarea id="material" required maxlength="600" rows="3" placeholder="Ej.: Banner, stickers, posteros."></textarea></div></div></section>
+    <button type="submit" class="submit">Guardar reporte</button><p class="fineprint"></p><div id="message" class="message" role="status" aria-live="polite"></div>
+  </form>
+  <section class="card" id="savedReports">
+    <header class="card-head"><span class="number">✓</span><div><h2>Reportes guardados</h2><p>Consulta los registros y descarga todos juntos en Excel o PDF.</p></div></header>
+    <div class="card-body">
+      <div class="buttons">
+        <button type="button" class="locate" id="exportExcelAll">↓ Exportar todos a Excel (.xlsx)</button>
+        <button type="button" class="locate" id="exportPdfAll">↓ Exportar todos a PDF (.pdf)</button>
+        <button type="button" class="ghost" id="exportExcelPhotos">📦 Excel + fotos portátil (.zip)</button>
+        <button type="button" class="ghost" id="refreshReports">Actualizar lista</button>
+      </div>
+      <p class="help" id="storageStatus" aria-live="polite">Conectando con Supabase…</p>
+      <div id="savedList" aria-live="polite"></div>
+      <p class="help">El Excel tiene enlaces clicables «Abrir foto 1», «Abrir foto 2», «Abrir foto 3» y «Abrir mapa». En el Excel normal, los enlaces a las fotografías requieren que inicies sesión en Sistema Wanchaq. El paquete ZIP conserva Excel y fotos juntos para abrirlos sin servidor (extrae el ZIP antes de usarlo).</p>
+      <details class="backup-options"><summary>Respaldo completo de la base de datos y fotografías</summary><p class="help">Descarga una copia ZIP con los registros JSON y las fotografías. La restauración requiere un procedimiento administrativo.</p><button type="button" class="ghost" id="exportAll">↓ Respaldo completo del proyecto (.zip)</button></details>
+    </div>
+  </section>
+<footer class="footer">Recojo de Materiales · Supabase y fotos privadas · Excel con enlaces · PDF con fotos · Servidor local</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script>
+// Carga alternativa del mapa sin document.write (más compatible con Safari).
+window.leafletReady = new Promise(function(resolve, reject) {
+  if (window.L) { resolve(); return; }
+  var fallback = document.createElement('script');
+  fallback.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  fallback.crossOrigin = 'anonymous';
+  fallback.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+  fallback.onload = function() { window.L ? resolve() : reject(new Error('Leaflet no disponible')); };
+  fallback.onerror = function() { reject(new Error('No se pudo cargar el mapa desde los servidores externos')); };
+  document.head.appendChild(fallback);
+});
+</script>
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  let map, marker, selected = null, selectedPhotos = [], lastReport = null, accuracy = null;
+  let photoSelectionVersion = 0, photoReady = Promise.resolve(), photoState = 'empty';
+  let editingId=null, editLoading=false, saving=false;
+  const coords = $('coords'), msg = $('message');
+  function notify(message, type='error') {const target=$('reportForm').hidden?$('homeMessage'):msg;target.textContent=message;target.className='message '+type;target.scrollIntoView({behavior:'smooth',block:'nearest'});}
+  function clearMessage(){for(const target of [msg,$('homeMessage')]){target.textContent='';target.className='message';}}
+  function hideConfirmation(){$('postsubmit').style.display='none';lastReport=null;}
+  function returnToHome(){
+    stopVoice();editingId=null;
+    photoSelectionVersion++;photoState='empty';photoReady=Promise.resolve();selectedPhotos=[];
+    $('reportForm').reset();$('photos').value='';$('nativeCamera').value='';
+    $('photoHelp').textContent='Selecciona una nueva fotografía.';renderPhotos();$('clearMarker').click();
+    
+    document.querySelectorAll('.voice-status').forEach(x=>x.textContent='');setEditMode();
+    hideConfirmation();clearMessage();$('reportForm').hidden=true;$('homeMenu').hidden=false;
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  function showSavedConfirmation(id,wasEditing){
+    returnToHome();lastReport=id;
+    $('successTitle').textContent=wasEditing?'✓ Cambios guardados correctamente':'✓ Registro guardado correctamente';
+    $('reportSummary').textContent='Reporte #'+id+' guardado con éxito. Puedes consultarlo en la lista de registros guardados.';
+    $('postsubmit').style.display='block';
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  function openNewForm(){hideConfirmation();clearMessage();$('homeMenu').hidden=true;$('reportForm').hidden=false;window.scrollTo({top:0,behavior:'instant'});setTimeout(()=>{if(map)map.invalidateSize(true);},180);}
+  function displayCoords(){
+    coords.textContent='';
+    if(!selected){const strong=document.createElement('strong');strong.textContent='📍 Sin ubicación seleccionada. Toca el mapa para señalar el material.';coords.appendChild(strong);return;}
+    const t=document.createElement('span');t.textContent='📍 Latitud: '+selected.lat.toFixed(6)+' · Longitud: '+selected.lng.toFixed(6)+(accuracy!==null?' · Precisión GPS estimada: ±'+Math.round(accuracy)+' m':' · Punto seleccionado en mapa');coords.appendChild(t);
+  }
+  const mapStatus=$('mapStatus');
+  let tiles=null, loadedTiles=0, failedTiles=0;
+  function setMapStatus(message,kind='info'){
+    mapStatus.textContent=message;
+    mapStatus.className='map-status '+kind;
+  }
+  function placeMarker(lat,lng,zoom){
+    if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
+    selected={lat,lng};
+    // El GPS continúa siendo utilizable aunque fallen las imágenes del mapa.
+    if(map&&typeof L!=='undefined'){
+      if(marker){marker.setLatLng([lat,lng]);}
+      else{marker=L.marker([lat,lng],{draggable:true,autoPan:true}).addTo(map);marker.on('dragend',function(){const p=marker.getLatLng();selected={lat:p.lat,lng:p.lng};accuracy=null;displayCoords();});}
+      if(zoom)map.setView([lat,lng],zoom);
+    }
+    displayCoords();
+  }
+  function initializeMap(){
+    try{
+    if(typeof L==='undefined')throw new Error('No se cargó Leaflet desde los servidores externos.');
+    map=L.map('map',{scrollWheelZoom:false,zoomControl:true}).setView([-13.523,-71.959],13); // Vista inicial de Cusco, no posición personal.
+    tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    });
+    tiles.on('loading',()=>{
+      if(loadedTiles===0)setMapStatus('Cargando calles de OpenStreetMap…');
+    });
+    tiles.on('tileload',()=>{
+      loadedTiles++;
+      setMapStatus(failedTiles>0?'Mapa parcialmente cargado. Puedes actualizar las calles.':'Mapa listo. Toca una calle para marcar el material.','ok');
+    });
+    tiles.on('tileerror',()=>{
+      failedTiles++;
+      setMapStatus(loadedTiles?'Algunas partes del mapa no cargaron. Pulsa «Actualizar mapa».':'No se pudieron descargar las calles. Comprueba Internet y pulsa «Actualizar mapa».','warn');
+    });
+    tiles.addTo(map);
+    map.on('click',function(e){accuracy=null;placeMarker(e.latlng.lat,e.latlng.lng);});
+    requestAnimationFrame(()=>map.invalidateSize());
+    window.addEventListener('resize',()=>map.invalidateSize());
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)map.invalidateSize();});
+    window.setTimeout(()=>{if(loadedTiles===0&&failedTiles===0)setMapStatus('El mapa tarda en responder. Revisa tu conexión móvil y pulsa «Actualizar mapa».','warn');},10000);
+    // Si el usuario activó el GPS antes de la carga del mapa, mostrar su punto.
+    if (selected) placeMarker(selected.lat, selected.lng, 17);
+    }catch(e){
+      console.error('Error al iniciar mapa:',e);
+      $('map').textContent='No se pudo iniciar el mapa. Revisa tu conexión y vuelve a abrir la página.';
+      setMapStatus('No se cargó la biblioteca del mapa. El GPS aún puede registrar las coordenadas.','error');
+    }
+  }
+  window.leafletReady.then(initializeMap).catch(function(error){
+    console.error('Error al cargar Leaflet:', error);
+    setMapStatus('No se pudo cargar el mapa. Comprueba la conexión a Internet y vuelve a abrir la página. El GPS sigue disponible.', 'error');
+  });
+  $('retryMap').addEventListener('click',()=>{
+    if(!map||!tiles){setMapStatus('Si no se cargó Leaflet, abre de nuevo esta página con Internet activo.','error');return;}
+    loadedTiles=0;failedTiles=0;
+    setMapStatus('Actualizando las calles del mapa…');
+    map.invalidateSize();
+    tiles.redraw();
+  });
+  $('gpsButton').addEventListener('click',()=>{
+    clearMessage();if(!navigator.geolocation){notify('Este navegador no admite GPS. Puedes seleccionar el punto manualmente en el mapa.');return;}
+    const b=$('gpsButton');b.disabled=true;b.textContent='Buscando ubicación…';
+    navigator.geolocation.getCurrentPosition(pos=>{
+      b.disabled=false;b.textContent='◎ Usar mi ubicación GPS';accuracy=pos.coords.accuracy;
+      placeMarker(pos.coords.latitude,pos.coords.longitude,17);
+    },err=>{
+      b.disabled=false;b.textContent='◎ Usar mi ubicación GPS';const message=err.code===1?'No se permitió el acceso a la ubicación. Activa el permiso o marca el lugar en el mapa.':err.code===3?'El GPS tardó demasiado. Inténtalo nuevamente o coloca el marcador manualmente.':'No se pudo obtener la ubicación. Marca el punto en el mapa.';notify(message);
+    },{enableHighAccuracy:true,timeout:18000,maximumAge:0});
+  });
+  $('clearMarker').addEventListener('click',()=>{selected=null;accuracy=null;if(marker&&map){map.removeLayer(marker);marker=null;}displayCoords();});
+
+  // Galería: leer y comprimir de inmediato para no guardar archivos Blob
+  // y evitar permisos temporales de lectura al momento del guardado.
+  function handlePhotoFiles(e){
+    if(saving||editLoading||photoState==='processing'){e.target.value='';return;}
+    const version=++photoSelectionVersion;
+    const files=Array.from(e.target.files||[]);
+    const status=$('photoHelp');
+    clearMessage();
+    if(!files.length)return;
+    if(selectedPhotos.length+files.length>3){
+      status.textContent='Máximo tres fotos en total. Elimina una foto o selecciona menos imágenes.';
+      notify(status.textContent);e.target.value='';return;
+    }
+    if(files.some(f=>(f.type && !f.type.startsWith('image/'))||f.size>35*1024*1024)){
+      status.textContent='Elige imágenes de hasta 35 MB que tu navegador pueda abrir.';
+      notify(status.textContent);e.target.value='';return;
+    }
+    const previous=selectedPhotos.slice();
+    photoState='processing';status.textContent='Leyendo y preparando '+files.length+' fotografía(s)…';
+    photoReady=(async()=>{
+      const ready=[];
+      for(let i=0;i<files.length;i++){
+        ready.push(await preparePhoto(files[i]));
+        if(version!==photoSelectionVersion)return;
+        status.textContent='Fotografía '+(i+1)+' de '+files.length+' preparada.';
+      }
+      if(version!==photoSelectionVersion)return;
+      selectedPhotos=previous.concat(ready);
+      photoState='ready';
+      renderPhotos();
+      status.textContent='✓ '+selectedPhotos.length+' fotografía(s) preparadas y listas para guardar.';
+    })().catch(err=>{
+      if(version!==photoSelectionVersion)return;
+      selectedPhotos=previous;
+      photoState=selectedPhotos.length?'ready':'error';
+      renderPhotos();
+      const detail=err && err.name==='NotReadableError'?'Chrome no pudo leer esa fotografía (NotReadableError).':'No se pudo leer esa imagen ('+(err?.name||'error')+').';
+      status.textContent='⚠ '+detail+' Intenta tomar la fotografía nuevamente o selecciona una imagen guardada en la galería.';
+      notify(status.textContent);
+    }).finally(()=>{e.target.value='';});
+  }
+  $('photos').addEventListener('change',handlePhotoFiles);
+  $('nativeCamera').addEventListener('change',handlePhotoFiles);
+  $('nativeCameraButton').addEventListener('click',()=>{
+    if(saving||editLoading||photoState==='processing')return;
+    if(selectedPhotos.length>=3){notify('Máximo tres fotografías. Quita una primero.');return;}
+    $('nativeCamera').value='';$('nativeCamera').click();
+  });
+  function renderPhotos(){
+    const target=$('photoPreview');target.replaceChildren();
+    selectedPhotos.forEach((photo,index)=>{
+      const item=document.createElement('div');item.className='photo-item';
+      const img=document.createElement('img');img.alt='Vista previa de fotografía '+(index+1);img.src=photo.data;
+      const name=document.createElement('small');name.textContent=photo.name;
+      const remove=document.createElement('button');remove.type='button';remove.className='remove-photo';
+      remove.textContent='Quitar';remove.setAttribute('aria-label','Quitar fotografía '+(index+1));
+      remove.addEventListener('click',()=>{
+        if(saving||editLoading||photoState==='processing'){notify('Espera mientras se prepara la foto.');return;}
+        selectedPhotos.splice(index,1);photoState=selectedPhotos.length?'ready':'empty';
+        $('photoHelp').textContent=selectedPhotos.length?'✓ '+selectedPhotos.length+' fotografía(s) listas.':'Todavía no has añadido fotografías.';
+        renderPhotos();
+      });
+      item.append(img,name,remove);target.appendChild(item);
+    });
+  }
+
+  // Base permanente del proyecto: el servidor Python crea SQLite y archivos en datos/fotos.
+  // Live Server de VS Code NO sirve para guardar en disco: se necesita servidor.py.
+  let db = null;
+  async function api(path, options={}) {
+    let response;
+    try { response=await fetch(path,{cache:'no-store',...options}); }
+    catch (err) { throw new Error('No se conecta al servicio en la nube.'); }
+    let result;
+    try { result=await response.json(); } catch(err) {
+      throw new Error('Respuesta inesperada del servicio. Vuelve a iniciar sesión.');
+    }
+    if(response.status===401){location.href='/login';throw new Error('Sesión expirada');} if(!response.ok) throw new Error(result.error||('Error del servidor ('+response.status+')'));
+    return result;
+  }
+  async function openDatabase(){
+    const status=await api('/materiales/api/estado');
+    if(!status.ok) throw new Error('El servidor no confirma el acceso a los archivos del proyecto.');
+    db=true;
+    return status;
+  }
+  async function getAllReports(){return (await api('/materiales/api/reportes')).reportes;}
+  async function saveReport(report,id=null){return (await api('/materiales/api/reportes'+(id===null?'':'/'+encodeURIComponent(id)),{method:id===null?'POST':'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(report)})).id;}
+  async function getReport(id){return await api('/materiales/api/reportes/'+encodeURIComponent(id));}
+  async function deleteReport(id){return await api('/materiales/api/reportes/'+encodeURIComponent(id),{method:'DELETE'});}
+  function directDownload(url){
+    const a=document.createElement('a');a.href=url;a.style.display='none';
+    document.body.appendChild(a);a.click();a.remove();
+  }
+  function formatDate(value){try{return new Date(value).toLocaleString();}catch(e){return value;}}
+  async function fileToDataUrl(blob){
+    return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
+  }
+  // Preparar una fotografía como TEXTO (data URL) antes de IndexedDB.
+  // Chrome en algunos dispositivos Android puede fallar al persistir File/Blob
+  // directamente con «Failed to write blobs (InvalidBlob)».
+  // Además, limitamos dimensiones para reducir consumo de almacenamiento.
+  async function preparePhoto(file){
+    let originalData;
+    try { originalData=await fileToDataUrl(file); } catch(err) {
+      if(err && err.name==='NotReadableError') throw err;
+      throw new Error('Chrome no pudo abrir '+file.name+'. '+(err?.message||''));
+    }
+    const image=await new Promise((resolve,reject)=>{
+      const img=new Image();
+      img.onload=()=>resolve(img);
+      img.onerror=()=>reject(new Error('No se pudo leer la imagen '+file.name+'. Elige otra fotografía.'));
+      img.src=originalData;
+    });
+    const maxSide=1600;
+    const scale=Math.min(1,maxSide/Math.max(image.naturalWidth,image.naturalHeight));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    const context=canvas.getContext('2d');
+    if(!context)throw new Error('No se pudo preparar el lienzo para la fotografía.');
+    context.fillStyle='#ffffff';
+    context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    let data=canvas.toDataURL('image/jpeg',0.80); for(let q=0.7;data.length>205000 && q>=0.3;q-=0.1) data=canvas.toDataURL('image/jpeg',q); if(data.length>2700000) throw new Error('Fotografía demasiado grande.');
+    if(!data.startsWith('data:image/jpeg;base64,'))throw new Error('El navegador no pudo convertir la fotografía.');
+    return {
+      name:file.name.replace(/\.[^.]+$/,'')+'.jpg',
+      type:'image/jpeg',
+      size:Math.round((data.length-data.indexOf(',')-1)*0.75),
+      data
+    };
+  }
+  // Para PDF, recuperar las fotografías reales desde el proyecto.
+  async function reportForBackup(report){
+    const photos=[];
+    for(const p of (report.photos||[])){
+      if(typeof p.data==='string') { photos.push({...p});continue; }
+      if(!p.url) throw new Error('Falta el vínculo a la foto en el reporte '+report.id);
+      const response=await fetch(p.url,{cache:'no-store'});
+      if(!response.ok)throw new Error('No se pudo recuperar '+p.name+' del servidor.');
+      const blob=await response.blob();
+      photos.push({name:p.name||'foto.jpg',type:p.type||'image/jpeg',data:await fileToDataUrl(blob)});
+    }
+    return {...report,photos};
+  }
+  async function refreshSavedReports(){
+    if(!db)return;
+    const target=$('savedList');target.replaceChildren();
+    const reports=(await getAllReports()).sort((a,b)=>b.id-a.id);
+    $('storageStatus').textContent=reports.length+' reporte(s) en Supabase · Fotografías privadas.';
+    if(!reports.length){const p=document.createElement('p');p.className='help';p.textContent='Todavía no hay reportes guardados.';target.appendChild(p);return;}
+    reports.forEach(report=>{
+      const card=document.createElement('div');
+      card.style.cssText='border:1px solid #dce6e2;border-radius:12px;padding:12px;margin-top:10px;';
+      const heading=document.createElement('strong');
+      heading.textContent='Reporte #'+report.id+' · '+report.via;
+      const detail=document.createElement('p');detail.className='help';
+      detail.textContent=formatDate(report.fecha_hora)+' · '+(report.material||'Sin material indicado')+' · '+(report.photos||[]).length+' fotografía(s) · GPS: '+report.latitud+', '+report.longitud;
+      const actions=document.createElement('div');actions.className='buttons';actions.style.margin='8px 0 0';
+      const deleteBtn=document.createElement('button');deleteBtn.type='button';deleteBtn.className='ghost';deleteBtn.textContent='Eliminar';
+      deleteBtn.addEventListener('click',async()=>{if(saving||editLoading)return;if(confirm('¿Eliminar definitivamente el reporte #'+report.id+' de la nube y todas sus fotografías?')){try{await deleteReport(report.id);if(editingId===report.id)cancelEditing();if(lastReport===report.id)lastReport=null;await refreshSavedReports();}catch(err){alert(err.message);}}});
+      const excelBtn=document.createElement('button');excelBtn.type='button';excelBtn.className='locate';excelBtn.textContent='Excel';
+      excelBtn.addEventListener('click',()=>exportExcelReports([report]));
+      const fichaBtn=document.createElement('button');fichaBtn.type='button';fichaBtn.className='ghost';fichaBtn.textContent='Descargar PDF';
+      fichaBtn.addEventListener('click',()=>exportPdfReports([report]));
+      const editBtn=document.createElement('button');editBtn.type='button';editBtn.className='locate';editBtn.textContent='✎ Editar';
+      editBtn.addEventListener('click',()=>loadForEdit(report.id));
+      actions.append(editBtn,fichaBtn,excelBtn,deleteBtn);
+      const photoLinks=document.createElement('div');photoLinks.style.cssText='display:flex;flex-wrap:wrap;gap:11px;margin-top:8px';
+      (report.photos||[]).forEach((p,i)=>{
+        if(!p.url)return;
+        const link=document.createElement('a');link.href=p.url;link.target='_blank';link.rel='noopener';
+        link.style.cssText='font-size:13px;color:#0e6e60;text-decoration:underline';
+        link.textContent='📷 Abrir foto '+(i+1);
+        photoLinks.appendChild(link);
+      });
+      card.append(heading,detail,actions,photoLinks);target.appendChild(card);
+    });
+  }
+  function downloadJsonFile(data,filename){
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+
+  function xlsxDate(value){
+    const date=new Date(value);
+    if(Number.isNaN(date.getTime()))return String(value||'');
+    const pad=n=>String(n).padStart(2,'0');
+    return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+  // Excel REAL .xlsx se crea del lado de Python con hipervínculos reales a cada foto.
+  function exportExcelReports(reports){
+    if(!reports.length){notify('Todavía no hay reportes guardados.');return;}
+    const rid=reports.length===1?'?id='+encodeURIComponent(reports[0].id):'';
+    directDownload('/materiales/api/export/excel'+rid);
+    notify('Excel solicitado: contiene enlaces clicables a cada fotografía. Inicia sesión en Sistema Wanchaq para abrirlos.', 'ok');
+  }
+  function downloadBlob(blob,filename){
+    const href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download=filename;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),10000);
+  }
+  // Generador PDF autónomo (sin librerías de terceros ni conexión).
+  // Cada ficha es una página A4 con la dirección, material, GPS y hasta tres fotos JPEG.
+  function pdfWinAnsi(text){
+    const special={'€':128,'‚':130,'ƒ':131,'„':132,'…':133,'†':134,'‡':135,'ˆ':136,'‰':137,'Š':138,'‹':139,'Œ':140,'Ž':142,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'˜':152,'™':153,'š':154,'›':155,'œ':156,'ž':158,'Ÿ':159};
+    const bytes=[];
+    for(const ch of String(text??'')){
+      const n=ch.codePointAt(0);
+      if(n===10 || n===13 || n===9)bytes.push(n);
+      else if(n>=32&&n<=126 || n>=160&&n<=255)bytes.push(n);
+      else if(Object.prototype.hasOwnProperty.call(special,ch))bytes.push(special[ch]);
+      else bytes.push(63);
+    }
+    return Uint8Array.from(bytes);
+  }
+  function pdfEsc(s){return String(s??'').replace(/[\()]/g,c=>'\\'+c).replace(/[\r\n\t]+/g,' ');}
+  function pdfText(s){
+    // Un escape \ddd representa un byte WinAnsi; así todo el stream es ASCII.
+    let out='';
+    for(const b of pdfWinAnsi(pdfEsc(s)))out+=b>=127?'\\'+b.toString(8).padStart(3,'0'):String.fromCharCode(b);
+    return out;
+  }
+  function wrapPdf(s,maxWidth,size=11,bold=false){
+    const ctx=document.createElement('canvas').getContext('2d');
+    ctx.font=(bold?'bold ':'')+size+'px Arial';
+    const lines=[];
+    for(const paragraph of String(s||'—').split(/\r?\n/)){
+      let line='';
+      for(const word of paragraph.split(/\s+/).filter(Boolean)){
+        if(!line){line=word;continue;}
+        if(ctx.measureText(line+' '+word).width <= maxWidth*1.05)line+=' '+word;
+        else{lines.push(line);line=word;}
+      }
+      lines.push(line||' ');
+    }
+    return lines;
+  }
+  function imageFromDataURL(data){
+    return new Promise((resolve,reject)=>{
+      if(!/^data:image\/jpeg;base64,/.test(data)){reject(new Error('Una fotografía no está en formato JPG.'));return;}
+      const im=new Image();
+      im.onload=()=>{
+        try{
+          const binary=atob(data.slice(data.indexOf(',')+1));
+          const bytes=new Uint8Array(binary.length);
+          for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+          resolve({bytes,width:im.naturalWidth,height:im.naturalHeight});
+        }catch(e){reject(e);}
+      };
+      im.onerror=()=>reject(new Error('No se pudo cargar una fotografía para PDF.'));
+      im.src=data;
+    });
+  }
+  async function buildPdf(reports){
+    const enc=new TextEncoder();
+    const objects=[null];
+    const reserve=()=>{objects.push(null);return objects.length-1;};
+    const catalogId=reserve(),pagesId=reserve(),fontId=reserve(),boldId=reserve();
+    const pdfPages=[];
+    const paperW=595.28,paperH=841.89;
+    for(const report of reports){
+      const backed=await reportForBackup(report);
+      const pics=[];
+      for(const p of (backed.photos||[]).slice(0,3)){
+        if(p.data){try{pics.push(await imageFromDataURL(p.data));}catch(e){console.warn('Fotografía no válida para PDF:',e);}}
+      }
+      const pageId=reserve(),contentId=reserve(),imgIds=pics.map(()=>reserve());
+      const cmds=[];
+      const rectangle=(x,y,w,h,fill)=>cmds.push(`${fill} rg ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+      const txt=(x,y,string,size=10,bold=false,rgb='0.12 0.20 0.18')=>cmds.push(`BT /${bold?'F2':'F1'} ${size} Tf ${rgb} rg 1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm (${pdfText(string)}) Tj ET`);
+      const field=(label,value,y)=>{
+        txt(37,y,label,9,true,'0.27 0.40 0.35');
+        const lines=wrapPdf(String(value??'—'),385,10.5).slice(0,3);
+        lines.forEach((line,j)=>txt(168,y-j*13,line,10.5));
+        return y-Math.max(22,lines.length*13+7);
+      };
+      rectangle(0,756,paperW,86,'0.082 0.298 0.259');
+      txt(37,803,'RECOJO DE MATERIALES',21,true,'1 1 1');
+      txt(37,779,'FICHA DE REGISTRO  ·  N° '+report.id,11,false,'1 1 1');
+      txt(37,729,'DATOS DEL REPORTE',12,true,'0.082 0.298 0.259');
+      let y=704;
+      y=field('Fecha y hora',xlsxDate(report.fecha_hora),y);
+      y=field('Calle o avenida',report.via||'—',y);
+      y=field('Referencia',report.referencia||'—',y);
+      txt(37,y-2,'MATERIAL POR RECOGER O RETIRAR',11,true,'0.082 0.298 0.259');
+      y-=22;
+      for(const line of wrapPdf(report.material||'—',515,11).slice(0,13)){
+        txt(38,y,line,11);
+        y-=15;
+      }
+      y-=12;
+      txt(37,y,'UBICACIÓN GPS',10,true,'0.082 0.298 0.259');
+      y-=19;
+      txt(38,y,`Latitud: ${report.latitud??'—'}    Longitud: ${report.longitud??'—'}    Precisión: ${report.precision_gps_metros==null?'no registrada':report.precision_gps_metros+' m'}`,9.5);
+      y-=27;
+      txt(37,y,`FOTOGRAFÍAS ADJUNTAS (${pics.length})`,11,true,'0.082 0.298 0.259');
+      const top=Math.min(y-12,434);
+      const boxW=168,boxH=Math.max(95,Math.min(218,top-119));
+      for(let i=0;i<pics.length;i++){
+        const photo=pics[i],x=37+i*176;
+        const ratio=Math.min((boxW-8)/photo.width,(boxH-8)/photo.height);
+        const w=photo.width*ratio,h=photo.height*ratio;
+        const px=x+(boxW-w)/2,py=top-boxH+(boxH-h)/2;
+        rectangle(x,top-boxH,boxW,boxH,'0.94 0.97 0.95');
+        cmds.push(`q ${w.toFixed(3)} 0 0 ${h.toFixed(3)} ${px.toFixed(3)} ${py.toFixed(3)} cm /Im${i} Do Q`);
+        txt(x+5,top-boxH-15,'Fotografía '+(i+1),8.5);
+      }
+      rectangle(37,59,521,1,'0.84 0.88 0.86');
+      txt(37,43,'Documento generado desde registros del sistema. No acredita recepción municipal.',8,false,'0.38 0.47 0.43');
+      txt(498,43,'N° '+report.id,8,true,'0.38 0.47 0.43');
+      const stream=pdfWinAnsi(cmds.join('\n')+'\n');
+      objects[contentId]=[`<< /Length ${stream.length} >>\nstream\n`,stream,'\nendstream'];
+      for(let i=0;i<pics.length;i++){
+        const p=pics[i];
+        objects[imgIds[i]]=[`<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`,p.bytes,'\nendstream'];
+      }
+      const xobjects=imgIds.map((id,i)=>`/Im${i} ${id} 0 R`).join(' ');
+      objects[pageId]=`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${paperW} ${paperH}] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldId} 0 R >> /XObject << ${xobjects} >> >> /Contents ${contentId} 0 R >>`;
+      pdfPages.push(pageId);
+    }
+    objects[catalogId]=`<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+    objects[pagesId]=`<< /Type /Pages /Kids [${pdfPages.map(id=>id+' 0 R').join(' ')}] /Count ${pdfPages.length} >>`;
+    objects[fontId]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    objects[boldId]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    const parts=[],offsets=[0];let offset=0;
+    function append(part){
+      const bytes=part instanceof Uint8Array?part:pdfWinAnsi(part);
+      parts.push(bytes);offset+=bytes.length;
+    }
+    append('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    for(let id=1;id<objects.length;id++){
+      offsets[id]=offset;append(id+' 0 obj\n');
+      const v=objects[id];
+      if(Array.isArray(v))v.forEach(append);else append(v);
+      append('\nendobj\n');
+    }
+    const xref=offset;
+    append(`xref\n0 ${objects.length}\n0000000000 65535 f \n`);
+    for(let id=1;id<objects.length;id++)append(String(offsets[id]).padStart(10,'0')+' 00000 n \n');
+    append(`trailer\n<< /Size ${objects.length} /Root ${catalogId} 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    return new Blob(parts,{type:'application/pdf'});
+  }
+  async function exportPdfReports(reports){
+    try{
+      if(!reports.length){notify('Todavía no hay reportes guardados.');return;}
+      const stamp=new Date().toISOString().slice(0,10);
+      const name=reports.length===1?'Registros_Recojo_Materiales_'+reports[0].id+'.pdf':'Registros_Recojo_Materiales_'+stamp+'.pdf';
+      const pdf=await buildPdf(reports);
+      downloadBlob(pdf,name);
+      notify('PDF generado con '+reports.length+' reporte(s) y sus fotografías.', 'ok');
+    }catch(err){console.error('Error PDF:',err);notify('No se pudo exportar PDF: '+(err.message||String(err)));}
+  }
+  $('exportExcelAll').addEventListener('click',async()=>{
+    try{exportExcelReports(await getAllReports());}catch(err){notify('No se pudo leer la base de datos: '+(err.message||String(err)));}
+  });
+  $('exportPdfAll').addEventListener('click',async()=>{
+    try{await exportPdfReports(await getAllReports());}catch(err){notify('No se pudo generar el PDF: '+(err.message||String(err)));}
+  });
+  $('downloadExcel').addEventListener('click',async()=>{const report=await latestSavedReport();if(report)exportExcelReports([report]);});
+  $('printLatest').addEventListener('click',async()=>{const report=await latestSavedReport();if(report)await exportPdfReports([report]);});
+  async function latestSavedReport(){if(lastReport!==null)return await getReport(lastReport);const reports=await getAllReports();return reports.sort((a,b)=>b.id-a.id)[0]||null;}
+  $('reportForm').addEventListener('submit',async e=>{
+    e.preventDefault();if(saving||editLoading)return;stopVoice();clearMessage();
+    if(!selected){notify('Marca la ubicación del material en el mapa o utiliza el GPS.');return;}
+    if(!$('via').value.trim()){notify('Indica la calle o avenida donde está el material.');$('via').focus();return;}
+    if(photoState==='processing'){notify('La fotografía todavía se está preparando. Intenta guardar nuevamente al terminar.');return;}
+    if(photoState==='empty'){notify('Adjunta al menos una fotografía del material.');return;}
+    if(photoState==='error'){notify('La fotografía no pudo leerse. Selecciona otra desde Mis archivos → Descargas.');return;}
+    if(!$('material').value.trim()){notify('Indica qué material se debe recoger o retirar.');$('material').focus();return;}
+    try{
+      saving=true;
+      if(!db)await openDatabase();
+      const btn=$('reportForm').querySelector('button[type=submit]');
+      btn.disabled=true;
+      btn.textContent='Comprobando fotografías y guardando…';
+      await photoReady;
+      if(photoState!=='ready' || selectedPhotos.length===0){throw new Error('Las fotografías no están listas. Vuelve a seleccionarlas desde Mis archivos → Descargas.');}
+      // Son objetos de texto ya preparados; no se vuelve a leer el File temporal.
+      const safePhotos=selectedPhotos.map(p=>({...p}));
+      const now=new Date();
+      const report={
+        fecha_hora:now.toISOString(),
+        estado:'GUARDADO_NUBE',
+        via:$('via').value.trim(),
+        referencia:$('referencia').value.trim(),
+        latitud:Number(selected.lat.toFixed(7)),
+        longitud:Number(selected.lng.toFixed(7)),
+        precision_gps_metros:accuracy===null?null:Math.round(accuracy),
+        material:$('material').value.trim(),
+        photos:safePhotos
+      };
+      const wasEditing=editingId!==null;
+      const id=await saveReport(report,editingId);
+      lastReport=id;editingId=id;setEditMode();
+      // Confirmar por lectura posterior que el reporte es recuperable.
+      const check=await getReport(id);
+      if(!check || (check.photos||[]).length!==safePhotos.length){
+        throw new Error('No fue posible verificar el reporte después de guardarlo.');
+      }
+      showSavedConfirmation(id,wasEditing);
+      // A failure to refresh the list must not be reported as a failed save.
+      try{await refreshSavedReports();}catch(err){console.error(err);$('storageStatus').textContent='Registro guardado. Pulsa Actualizar lista para volver a cargar los registros.';}
+    }catch(err){
+      console.error(err);
+      const detail=(err && (err.name || err.message)) ? ((err.name || 'Error') + ': ' + (err.message || 'sin detalles')) : String(err);
+      const tip = (err && (err.name==='QuotaExceededError' || /quota|space|disk/i.test(err.message||'')))
+        ? ' Comprueba la cuota de almacenamiento.'
+        : (err && (err.name==='NotReadableError' || /fotograf|foto|leer|archivo/i.test(err.message||'')))
+          ? ' Elige una foto que esté descargada en tu Samsung desde Mis archivos → Descargas.'
+          : ' Comprueba la conexión y tu sesión.';
+      notify('No se pudo guardar: ' + detail + '.' + tip);
+    }finally{
+      const btn=$('reportForm').querySelector('button[type=submit]');
+      btn.disabled=false;
+      saving=false;btn.textContent=editingId===null?'Guardar reporte':'Guardar cambios';
+    }
+  });
+  $('exportExcelPhotos').addEventListener('click',async()=>{
+    try{
+      const reports=await getAllReports();
+      if(!reports.length){notify('Todavía no hay registros para exportar.');return;}
+      directDownload('/materiales/api/export/excel-fotos.zip');
+      notify('Descargando un ZIP con Excel y fotografías. Extrae TODO el ZIP antes de abrir los enlaces.', 'ok');
+    }catch(err){notify('No se pudo preparar el ZIP: '+err.message);}
+  });
+  $('exportAll').addEventListener('click',()=>{
+    directDownload('/materiales/api/export/respaldo.zip');
+    notify('Descargando respaldo ZIP con JSON y todas las fotos. Guárdalo en lugar seguro.', 'ok');
+  });
+  $('refreshReports').addEventListener('click',()=>refreshSavedReports().catch(()=>notify('No se pudo comunicar con la base de datos en la nube.')));
+  openDatabase().then(refreshSavedReports).catch(err=>{
+    $('storageStatus').textContent='NO CONECTADO A SUPABASE. '+err.message;
+  });
+  $('newReport').addEventListener('click',()=>{if(saving||editLoading)return;openNewForm();});
+
+  let voiceSession=null;
+  function stopVoice(){
+    if(!voiceSession)return;
+    const session=voiceSession;voiceSession=null;
+    session.button.setAttribute('aria-pressed','false');session.button.textContent='🎙 Dictar';
+    session.status.textContent='Dictado detenido.';
+    try{session.rec.abort();}catch(e){}
+  }
+  function addVoiceTools(){
+    document.querySelectorAll('#reportForm input[type=text], #reportForm textarea').forEach(field=>{
+      const tools=document.createElement('div');tools.className='voice-tools';
+      const button=document.createElement('button');button.type='button';button.className='ghost';button.textContent='🎙 Dictar';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Dictar en '+(field.labels?.[0]?.textContent.trim()||field.id));
+      const status=document.createElement('span');status.className='voice-status';status.setAttribute('aria-live','polite');
+      tools.append(button,status);field.after(tools);
+      button.addEventListener('click',()=>{
+        if(saving||editLoading)return;
+        if(voiceSession?.field===field){try{voiceSession.rec.stop();status.textContent='Finalizando dictado…';}catch(e){stopVoice();}return;}
+        stopVoice();
+        const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+        const fallback='Usa el micrófono del teclado (Gboard o Samsung Keyboard).';
+        if(!Recognition){field.focus();status.textContent='Dictado web no compatible. '+fallback;return;}
+        const rec=new Recognition();rec.lang='es-PE';rec.continuous=false;rec.interimResults=false;
+        const session={rec,field,button,status};voiceSession=session;
+        button.textContent='■ Detener';button.setAttribute('aria-pressed','true');status.textContent='Solicitando micrófono…';
+        rec.onstart=()=>{if(voiceSession===session)status.textContent='Escuchando… habla ahora.';};
+        rec.onresult=e=>{
+          if(voiceSession!==session)return;
+          let spoken='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)spoken+=e.results[i][0].transcript+' ';}
+          spoken=spoken.trim();if(!spoken)return;
+          const prefix=field.value.trimEnd();
+          if(!prefix)spoken=spoken.replace(/^(\P{L}*)(\p{L})/u,(_,before,letter)=>before+letter.toLocaleUpperCase('es-PE'));
+          const next=prefix+(prefix?' ':'')+spoken;
+          field.value=field.maxLength>0?next.slice(0,field.maxLength):next;
+          field.dispatchEvent(new Event('input',{bubbles:true}));
+          status.textContent=next!==field.value?'Texto añadido hasta el límite del campo.':'Texto añadido. Puedes corregirlo.';
+        };
+        rec.onerror=e=>{if(voiceSession===session)status.textContent='Dictado no disponible ('+e.error+'). '+fallback;};
+        rec.onend=()=>{if(voiceSession!==session)return;voiceSession=null;button.textContent='🎙 Dictar';button.setAttribute('aria-pressed','false');if(/Escuchando|Solicitando|Finalizando/.test(status.textContent))status.textContent='Dictado finalizado. '+fallback;};
+        try{rec.start();}catch(e){stopVoice();field.focus();status.textContent=fallback;}
+      });
+    });
+  }
+  function setEditMode(){
+    $('editBanner').hidden=editingId===null;
+    $('editTitle').textContent=editingId===null?'':'Editando registro #'+editingId;
+    $('reportForm').querySelector('button[type=submit]').textContent=editingId===null?'Guardar reporte':'Guardar cambios';
+    
+  }
+  function cancelEditing(){
+    returnToHome();
+  }
+  $('cancelEdit').addEventListener('click',()=>{if(!saving&&!editLoading&&confirm('¿Salir de la edición? Los cambios no guardados se descartarán.'))cancelEditing();});
+  async function loadForEdit(id){
+    if(saving||editLoading||photoState==='processing')return;
+    if((editingId!==null||$('via').value||$('referencia').value||$('material').value||selectedPhotos.length)&&!confirm('¿Abrir este registro? Se descartarán los cambios del formulario que no hayas guardado.'))return;
+    editLoading=true;stopVoice();
+    try{
+      const report=await getReport(id);
+      const loaded=await reportForBackup(report);
+      if(!loaded.photos.length)throw new Error('El registro no contiene fotografías recuperables.');
+      photoSelectionVersion++;$('reportForm').reset();$('postsubmit').style.display='none';lastReport=null;
+      
+      openNewForm();
+      $('via').value=report.via||'';$('referencia').value=report.referencia||'';$('material').value=report.material||'';
+      accuracy=report.precision_gps_metros??null;placeMarker(Number(report.latitud),Number(report.longitud),17);
+      selectedPhotos=loaded.photos;photoState='ready';photoReady=Promise.resolve();renderPhotos();
+      $('photoHelp').textContent='✓ '+selectedPhotos.length+' fotografía(s) existentes. Puedes quitar o añadir fotos.';
+      editingId=id;setEditMode();clearMessage();
+      $('reportForm').scrollIntoView({behavior:'smooth',block:'start'});
+    }catch(err){alert('No se pudo abrir el registro: '+err.message);}
+    finally{editLoading=false;}
+  }
+  
+  $('openNewReport').addEventListener('click',openNewForm);
+  $('backMenu').addEventListener('click',()=>{if(!saving&&!editLoading)returnToHome();});
+  addVoiceTools();
+  window.addEventListener('pagehide',stopVoice);
+
+})();
+</script>
+</body>
+</html>

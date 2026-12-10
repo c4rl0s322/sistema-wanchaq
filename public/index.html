@@ -1,0 +1,190 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sistema Wanchaq</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#173044;font:16px system-ui,sans-serif}header{background:#12394e;color:white;padding:36px 24px}header div,main{max-width:840px;margin:auto}h1{font-size:clamp(27px,5vw,42px);margin:8px 0}header p{color:#d3e5ee;margin:0}main{padding:25px 18px}small{letter-spacing:2px;font-weight:700}h2{font-size:20px}main > a{display:flex;align-items:center;gap:18px;background:white;border:1px solid #d8e2e9;border-radius:16px;padding:23px 19px;margin:14px 0;text-decoration:none;color:inherit;box-shadow:0 3px 10px #17304409}main > a:hover,main > a:focus-visible{border-color:#167d83}main > a strong{display:block;font-size:19px}main > a p{margin:6px 0 0;color:#526574;font-size:14px}.emoji{font-size:36px;background:#edf5f5;border-radius:12px;min-width:64px;text-align:center;padding:12px 4px}.arrow{margin-left:auto;font-size:26px;color:#167d83}footer{font-size:13px;color:#526574;margin:25px 0}</style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'" /><meta name="referrer" content="strict-origin-when-cross-origin"><style>:root{--border:#dce6e2} .card{background:white;border:1px solid #d8e2e9;border-radius:16px;padding:14px;margin:20px 0}.card-head{background:none;color:#173044;padding:0;display:flex;gap:10px}.card-head p{color:#526574;font-size:14px}.card-head h2{margin:0}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}button{font:inherit;cursor:pointer;border:1px solid #d8e2e9;background:white;border-radius:8px;padding:8px 10px}.help,.coordinate,.map-status{font-size:13px;color:#526574}.map{border:1px solid #d8e2e9;border-radius:10px;isolation:isolate}.incident-pin-icon{background:none;border:none}    .incident-legend-item{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;border-radius:20px;padding:6px 10px;font-size:13px;cursor:pointer}
+    .incident-legend-item[aria-pressed="false"]{opacity:.42;text-decoration:line-through}
+    .incident-dot{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px #667}
+#incidentsMap .incident-click-popup .leaflet-popup-content{margin:13px 19px 13px 14px;overflow-wrap:anywhere;line-height:1.4}
+#incidentsMap .incident-click-popup .leaflet-popup-scrolled{overscroll-behavior:contain;border:0;padding-right:4px;overflow-y:auto!important;touch-action:pan-y;scrollbar-width:auto}
+#incidentsMap .incident-click-popup .leaflet-popup-content{box-sizing:content-box;white-space:normal}
+#incidentsMap .incident-click-popup .leaflet-popup-content p{white-space:pre-wrap}
+#incidentsMap .incident-click-popup .leaflet-popup-content-wrapper{padding:1px}
+#incidentsMap .incident-click-popup .leaflet-popup-close-button{z-index:2;background:white;border-radius:50%}
+#incidentsMap .incident-click-popup .leaflet-popup-close-button{font-size:22px;width:25px;height:25px}
+#incidentsMap .incident-click-popup img{max-width:100%}</style></head><body><header><div><small>GESTIÓN TERRITORIAL</small><h1>Sistema Wanchaq</h1><p>Plataforma integrada de registro urbano</p></div></header><main><h2>Selecciona un módulo</h2><a href="/incidencias/"><span class="emoji">📍</span><div><strong>Incidencias Urbanas</strong><p>Registra problemas urbanos.</p></div><span class="arrow">›</span></a><a href="/espacios/"><span class="emoji">🏟️</span><div><strong>Espacios Públicos</strong><p>Registra parques, coliseos e instituciones educativas.</p></div><span class="arrow">›</span></a><a href="/materiales/"><span class="emoji">🚛</span><div><strong>Recojo de Materiales</strong><p>Registra materiales pendientes de recojo o retiro.</p></div><span class="arrow">›</span></a>  <section class="card" id="incidentsMapSection">
+    <header class="card-head"><span class="number">🗺️</span><div><h2>Mapa general de Wanchaq</h2><p>Visualiza los registros de los tres módulos. Selecciona una categoría para filtrar los puntos. Haz clic en un pin o tócalo para ver su ficha.</p></div></header>
+    <div class="card-body">
+      <div class="buttons"><button type="button" id="allCategories">Mostrar todas</button><button type="button" id="noCategories">Ocultar todas</button><button type="button" class="locate" id="refreshIncidentsMap">↻ Actualizar ubicaciones</button></div>
+      <div id="wanchaqBoundaryStatus" class="help" role="status"></div><p id="wanchaqCounts" class="coordinate" aria-live="polite"></p><label id="outsideToggle" hidden style="display:none"><input type="checkbox" id="showOutside"> Mostrar también puntos fuera del perímetro</label><div id="incidentMapLegend" style="display:flex;flex-wrap:wrap;gap:9px;margin:14px 0"></div>
+      <div id="incidentsMap" class="map" role="application" aria-label="Mapa general de registros" style="height: min(78dvh,760px);min-height:180px;max-height:calc(100dvh - 24px)"></div>
+      <p class="map-status" id="incidentsMapStatus" role="status" aria-live="polite">Cargando ubicaciones registradas…</p>
+    </div>
+  </section><footer>Versión V5 piloto · Almacenamiento centralizado · <a href="/logout">Cerrar sesión</a></footer></main><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script>
+// Carga alternativa del mapa sin document.write (más compatible con Safari).
+window.leafletReady = new Promise(function(resolve, reject) {
+  if (window.L) { resolve(); return; }
+  var fallback = document.createElement('script');
+  fallback.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  fallback.crossOrigin = 'anonymous';
+  fallback.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+  fallback.onload = function() { window.L ? resolve() : reject(new Error('Leaflet no disponible')); };
+  fallback.onerror = function() { reject(new Error('No se pudo cargar el mapa desde los servidores externos')); };
+  document.head.appendChild(fallback);
+});
+</script>
+<script>
+(function(){const $=id=>document.getElementById(id);
+  async function api(path, options={}) {
+    let response;
+    try { response=await fetch(path,{cache:'no-store',...options}); }
+    catch (err) { throw new Error('No se conecta al servidor Python. Inicia python servidor.py y abre http://127.0.0.1:8000'); }
+    let result;
+    try { result=await response.json(); } catch(err) {
+      throw new Error('Esta página no se abrió desde servidor.py. Cierra Live Server y usa http://127.0.0.1:8000');
+    }
+    if(!response.ok) throw new Error(result.error||('Error del servidor ('+response.status+')'));
+    return result;
+  }
+  const incidentCategories = [
+    ['parques_coliseos','Parques y coliseos públicos','#228B22'],['instituciones_educativas','Instituciones educativas','#2979FF'],['recojo_materiales','Recojo de materiales','#B45C9B'],
+    ['baches','Baches','#ff1717'],['areas_verdes_maltratadas','Áreas verdes maltratadas','#a8e600'],
+    ['basura','Basura','#8b4513'],['estacionamiento_no_permitido','Estacionamiento Indebido','#20c5c5'],
+    ['comercio_ambulatorio','Comercio ambulatorio','#ff8500'],['bares_discotecas','Bares y discotecas','#8a2be2'],
+    ['espacios_con_potencial_artistico','Espacios con potencial artístico','#ff00a8'],
+    ['edificacion_en_construccion','Edificación en construcción','#DAA520'],['calles_oscuras','Calles oscuras','#162B65'],['otros','Otros','#708090'],['senalizacion_y_seguridad_vial','Señalización y seguridad vial','#ffd400']
+  ];
+  let incidentsMap=null, incidentLayer=null, incidentReports=[], incidentVisible=new Set(incidentCategories.map(x=>x[0]));
+  let districtGeometry=null,districtBounds=null;
+  function inRing(x,y,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[c,d]=ring[j];if(Math.abs((x-a)*(d-b)-(y-b)*(c-a))<1e-12&&x>=Math.min(a,c)&&x<=Math.max(a,c)&&y>=Math.min(b,d)&&y<=Math.max(b,d))return true;if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;}return inside;}
+  function inDistrict(lat,lng){if(!districtGeometry)return true;return districtGeometry.some(poly=>inRing(lng,lat,poly[0])&&!poly.slice(1).some(r=>inRing(lng,lat,r)));}
+  async function loadDistrict(){
+    try{
+      const geo=await api('/incidencias/api/wanchaq');
+      districtGeometry=geo.features.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates);
+      const border=L.geoJSON(geo,{style:{color:'#154c42',weight:3,fill:false},interactive:false}).addTo(incidentsMap);
+      districtBounds=border.getBounds();
+      const world=[[-85,-180],[-85,180],[85,180],[85,-180]];
+      L.polygon([world,...districtGeometry.map(p=>p[0].map(([x,y])=>[y,x]))],{stroke:false,fillColor:'#25332e',fillOpacity:.42,interactive:false}).addTo(incidentsMap);
+      border.bringToFront();incidentsMap.setMaxBounds(districtBounds.pad(.35));
+      $('outsideToggle').hidden=false;$('outsideToggle').style.display='block';
+      $('wanchaqBoundaryStatus').textContent='';
+    }catch(e){$('wanchaqBoundaryStatus').textContent='Perímetro operativo aún no disponible. Vista centrada en los registros.';}
+  }
+  $('showOutside').addEventListener('change',()=>{if(incidentsMap)incidentsMap.closePopup();if(districtBounds){incidentsMap.setMaxBounds($('showOutside').checked?null:districtBounds.pad(.35));}buildIncidentLegend();drawIncidentMarkers();});
+  function escapeHtml(text){return String(text ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+  function createPinIcon(color){
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="46" viewBox="0 0 34 46" aria-hidden="true">
+      <path d="M17 1C8.16 1 1 8.16 1 17c0 10.67 12.55 24.68 15.28 27.58a1 1 0 0 0 1.44 0C20.45 41.68 33 27.67 33 17 33 8.16 25.84 1 17 1z" fill="${color}" stroke="#ffffff" stroke-width="2"/>
+      <circle cx="17" cy="17" r="6.5" fill="#ffffff"/>
+    </svg>`;
+    return L.divIcon({className:'incident-pin-icon', html:svg, iconSize:[34,46], iconAnchor:[17,45], popupAnchor:[0,-36]});
+  }
+  function buildPopupContent(report, info, lat, lng){
+    const popup=document.createElement('div');
+    popup.style.maxWidth='260px';
+    const title=document.createElement('strong');title.textContent=info[1]+' · Registro #'+report.id; const module=document.createElement('div');module.textContent=report.modulo;module.style.color='#526574';
+    const address=document.createElement('div');address.textContent=report.via||'Dirección no indicada';
+    const reference=document.createElement('div');if(report.referencia){reference.textContent='Referencia: '+report.referencia;reference.style.marginTop='4px';reference.style.fontSize='12px';}
+    const description=document.createElement('p');description.textContent=report.material||'Sin descripción';description.style.margin='8px 0';
+    const coords=document.createElement('small');coords.textContent=lat.toFixed(6)+', '+lng.toFixed(6);coords.style.display='block';
+    popup.append(title,module,address);
+    for(const [key,label] of [['nombre_institucion','Institución'],['tipo_gestion','Gestión'],['nivel_educativo','Niveles'],['cancha_deportiva','Cancha deportiva'],['cerco_perimetrico','Cerco perimétrico'],['fecha_hora','Fecha'],['precision_gps_metros','Precisión GPS (m)']]){if(report[key]!==null&&report[key]!==undefined&&report[key]!==''){const field=document.createElement('div');field.textContent=label+': '+report[key];popup.append(field);}}
+    if(report.referencia) popup.append(reference);
+    popup.append(description,coords);
+    const photos=Array.isArray(report.photos)?report.photos.filter(ph=>ph&&ph.url):[];
+    if(photos.length){
+      const gallery=document.createElement('div');gallery.style.display='grid';gallery.style.gridTemplateColumns='repeat(auto-fit,minmax(72px,1fr))';gallery.style.gap='6px';gallery.style.marginTop='10px';
+      photos.forEach((ph,idx)=>{
+        const link=document.createElement('a');link.href=ph.url;link.target='_blank';link.rel='noopener';link.title=ph.name||('Foto '+(idx+1));
+        const img=document.createElement('img');img.src=ph.url;img.alt=ph.name||('Foto '+(idx+1));img.loading='lazy';
+        img.style.width='100%';img.style.height='72px';img.style.objectFit='cover';img.style.borderRadius='8px';img.style.border='1px solid #dce6e2';img.style.display='block';
+        link.appendChild(img);gallery.appendChild(link);
+      });
+      const note=document.createElement('div');note.textContent='Toca una imagen para verla más grande.';note.style.fontSize='11px';note.style.color='#5e7771';note.style.marginTop='6px';
+      popup.append(gallery,note);
+    }
+    return popup;
+  }
+
+  function buildIncidentLegend(){
+    const target=$('incidentMapLegend'); target.textContent='';
+    incidentCategories.forEach(([key,label,color])=>{
+      const btn=document.createElement('button');btn.type='button';btn.className='incident-legend-item';
+      btn.setAttribute('aria-pressed',incidentVisible.has(key)?'true':'false');
+      const dot=document.createElement('span');dot.className='incident-dot';dot.style.background=color;
+      const text=document.createElement('span');text.textContent=label+' ('+incidentReports.filter(r=>r.categoria===key&&validGps(r)&&($('showOutside').checked||inDistrict(Number(r.latitud),Number(r.longitud)))).length+')';
+      btn.append(dot,text);
+      btn.addEventListener('click',()=>{incidentVisible.has(key)?incidentVisible.delete(key):incidentVisible.add(key);btn.setAttribute('aria-pressed',incidentVisible.has(key)?'true':'false');drawIncidentMarkers();});
+      target.appendChild(btn);
+    });
+  }
+  function validGps(r){return r.latitud!=null&&r.longitud!=null&&r.latitud!==''&&r.longitud!==''&&Number.isFinite(Number(r.latitud))&&Number.isFinite(Number(r.longitud))&&Math.abs(Number(r.latitud))<=90&&Math.abs(Number(r.longitud))<=180;}
+  function drawIncidentMarkers(){
+    if(!incidentsMap||!incidentLayer)return;
+    incidentsMap.closePopup();
+    incidentLayer.clearLayers();
+    const bounds=[];let outside=0;
+    incidentReports.forEach(report=>{
+      const lat=Number(report.latitud),lng=Number(report.longitud);
+      if(!validGps(report)||!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180||!incidentVisible.has(report.categoria))return;
+      if(!inDistrict(lat,lng)){outside++;if(!$('showOutside').checked)return;}
+      const info=incidentCategories.find(x=>x[0]===report.categoria)||['','Otros','#708090'];
+      const marker=L.marker([lat,lng],{icon:createPinIcon(info[2])});
+      let popup;
+      function openIncident(){
+        if(popup && incidentsMap.hasLayer(popup)) return;
+        const size=incidentsMap.getSize();
+        const maxWidth=Math.max(90,Math.min(380,size.x-86));
+        const maxHeight=Math.max(45,Math.min(520,size.y-145));
+        const content=buildPopupContent(report,info,lat,lng);
+        content.style.maxWidth=maxWidth+'px';
+        popup=L.popup({className:'incident-click-popup',maxWidth,minWidth:Math.min(210,maxWidth),maxHeight,offset:L.point(0,-43),autoPan:true,autoPanPaddingTopLeft:L.point(18,18),autoPanPaddingBottomRight:L.point(18,55),keepInView:true,closeButton:true,autoClose:true,closeOnClick:true},marker)
+          .setLatLng(marker.getLatLng()).setContent(content);
+        incidentsMap.closePopup();
+        // El límite de navegación no debe impedir el autoPan de la ficha.
+        incidentsMap.setMaxBounds(null);
+        popup.openOn(incidentsMap);
+        const el=popup.getElement();
+        if(el){const body=el.querySelector('.leaflet-popup-content');if(body){L.DomEvent.disableScrollPropagation(body);L.DomEvent.disableClickPropagation(body);body.setAttribute('tabindex','0');body.setAttribute('aria-label','Información de incidencia; desliza para leer todo');}}
+        // Colocar el mapa dentro de la pantalla también en páginas desplazadas.
+        incidentsMap.getContainer().scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+      }
+      // La ficha se abre únicamente al activar el pin.
+      // Otro pin, un clic en el fondo o el botón X cierran la ficha.
+      marker.on('click',openIncident);
+      marker.on('add',()=>{const el=marker.getElement();if(el){el.setAttribute('aria-label',info[1]+' · Registro #'+report.id);}});
+      marker.addTo(incidentLayer);bounds.push([lat,lng]);
+    });
+    $('wanchaqCounts').textContent=(districtGeometry?'Dentro del perímetro: ':'Total de registros: ')+incidentReports.filter(r=>validGps(r)&&inDistrict(Number(r.latitud),Number(r.longitud))).length+' · visibles: '+bounds.length+(districtGeometry?' · fuera (según filtros): '+outside:'');
+    if(districtBounds&&!$('showOutside').checked)incidentsMap.fitBounds(districtBounds,{padding:[24,24],maxZoom:16});else if(bounds.length)incidentsMap.fitBounds(bounds,{padding:[28,28],maxZoom:16});
+  }
+  async function loadIncidentMap(){
+    $('incidentsMapStatus').textContent='Consultando registros guardados…';
+    try{
+      const sources=[['incidencias','Incidencias Urbanas'],['espacios','Espacios Públicos'],['materiales','Recojo de Materiales']];
+      const results=await Promise.allSettled(sources.map(async ([key,label])=>{const data=await api('/'+key+'/api/reportes');if(!Array.isArray(data.reportes))throw Error('Respuesta inválida');return data.reportes.map(r=>({...r,modulo:label,origen:key,categoria:key==='materiales'?'recojo_materiales':r.categoria}));}));
+      const failed=results.flatMap((r,i)=>r.status==='rejected'?[sources[i][1]]:[]);
+      incidentReports=results.flatMap(r=>r.status==='fulfilled'?r.value:[]);
+      const withGps=incidentReports.filter(r=>validGps(r));
+      if(!incidentsMap){
+        await window.leafletReady;
+        incidentsMap=L.map('incidentsMap',{scrollWheelZoom:true}).setView([-13.523,-71.959],13);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(incidentsMap);
+        await loadDistrict();
+        incidentsMap.on('popupclose',()=>{
+          // Restaurar el límite al cerrar, salvo si se abrió otra ficha.
+          requestAnimationFrame(()=>{if(!incidentsMap._popup && districtBounds && !$('showOutside').checked && !$('incidentsMapSection').hidden)incidentsMap.setMaxBounds(districtBounds.pad(.35));});
+        });
+        incidentsMap.on('resize',()=>{const p=incidentsMap._popup;if(!p||!incidentsMap.hasLayer(p))return;const sz=incidentsMap.getSize();p.options.maxWidth=Math.max(90,Math.min(380,sz.x-86));p.options.minWidth=Math.min(210,p.options.maxWidth);p.options.maxHeight=Math.max(45,Math.min(520,sz.y-145));p.getContent().style.maxWidth=p.options.maxWidth+'px';p.update();});
+        incidentLayer=L.layerGroup().addTo(incidentsMap);
+      }
+      buildIncidentLegend();incidentsMap.invalidateSize();drawIncidentMarkers();
+      $('incidentsMapStatus').textContent=withGps.length+' de '+incidentReports.length+' registros tienen coordenadas y se muestran según los filtros activos.';
+      if(!withGps.length)$('incidentsMapStatus').textContent='Todavía no hay registros con coordenadas GPS para mostrar.'; if(failed.length)$('incidentsMapStatus').textContent+=' · No se pudieron cargar: '+failed.join(', ');
+    }catch(err){$('incidentsMapStatus').textContent='No se pudo cargar el mapa: '+err.message;}
+  }
+$('refreshIncidentsMap').addEventListener('click',refresh);
+$('allCategories').addEventListener('click',()=>{incidentVisible=new Set(incidentCategories.map(x=>x[0]));buildIncidentLegend();drawIncidentMarkers();});
+$('noCategories').addEventListener('click',()=>{incidentVisible.clear();buildIncidentLegend();drawIncidentMarkers();});
+let loading=false;async function refresh(){if(loading)return;loading=true;try{await loadIncidentMap();}finally{loading=false;}}
+window.addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+})();</script></body></html>

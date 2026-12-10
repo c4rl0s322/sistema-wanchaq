@@ -1,0 +1,15 @@
+# Sistema Wanchaq V5 — piloto privado
+
+Migración inicial de las interfaces V4 Limpio a Cloudflare Workers Static Assets y Supabase. No contiene datos, fotografías ni claves. No se ha desplegado ni probado contra una instancia real. No habilitar participación pública todavía.
+
+## Instalación
+1. En Supabase SQL Editor ejecutar `sql/01_piloto.sql` una sola vez (es repetible). Usa las ocho tablas ya creadas.
+2. En Authentication > Users > Add user, crear un usuario con correo propio y contraseña fuerte, confirmar correo. Copiar su UUID. En SQL Editor ejecutar `INSERT INTO public.perfiles (id,nombre,rol,activo) VALUES ('UUID_REAL','Administrador','administrador',true) ON CONFLICT(id) DO UPDATE SET rol='administrador',activo=true;` sustituyendo UUID_REAL. No compartir contraseña.
+3. Bucket `fotografias` privado, 2 MB, JPEG/PNG/WebP. Variables runtime en Worker existente: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY (Secret). No agregar al repositorio.
+4. Subir el CONTENIDO de este ZIP a la raíz del repositorio GitHub privado `sistema-wanchaq`, no el ZIP. Conectar Worker existente en Settings > Builds > Connect al repositorio. Rama main (o la rama efectiva), root /, build vacío, deploy `npx wrangler deploy`. Mantener variables runtime. No configurar las claves en build variables. Revisar que sigan presentes después del despliegue.
+5. Abrir `/health` para comprobar 14 categorías. Abrir `/` e iniciar sesión. Crear un registro de prueba dentro del perímetro operativo con una foto, abrirlo desde segundo dispositivo, editarlo, descargar Excel/PDF/ZIP, borrarlo y comprobar que no quede en el mapa. Repetir los tres módulos. No usar datos reales hasta validar.
+
+## Alcance y límites
+Acceso administrativo únicamente; sesiones de hasta una hora, sin renovación automática. Turnstile, portal ciudadano, seguimiento, colaboradores y recuperación de contraseña en interfaz aún no implementados. La clave privilegiada se usa solo en el Worker tras validar sesión y rol; RLS se conserva. SQL guarda registro, detalle, fotos e historial de creación/edición de manera transaccional. Borrado e imágenes requieren operaciones externas; pueden quedar objetos huérfanos tras errores o ediciones concurrentes. No hay restauración automática ni auditoría completa del borrado. No hay control de concurrencia de edición. El perímetro V4 es operativo no certificado. GPS fuera de él se rechaza. Excel con fotos en línea requiere sesión; ZIP portátil contiene enlaces relativos, respaldo JSON (no SQLite). ZIP piloto limitado a 35 fotos y 3 MB; listados hasta 1000 registros por módulo; límites gratuitos CPU/subsolicitudes pueden exigir optimización adicional. PDF conserva código cliente V4. Las pruebas locales simulan Supabase; falta validar despliegue, SQL, almacenamiento, autenticación, GPS, cámara, voz, PDF y Excel en dispositivos reales.
+
+Pruebas locales: `node tests/smoke.mjs`; `node --check src/worker.js`; `node --check src/exports.js`. Despliegue desde GitHub no requiere Termux para usar la app.
