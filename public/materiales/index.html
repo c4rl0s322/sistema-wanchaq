@@ -40,7 +40,7 @@
     .edit-banner[hidden]{display:none}
     #reportForm[hidden],#homeMenu[hidden]{display:none!important}
     </style>
-</head>
+<style>html[data-rol="colaborador"] :is(#downloadExcel,#printLatest,#exportExcelAll,#exportPdfAll,#exportExcelPhotos,#exportAll,.backup-options){display:none!important}</style></head>
 <body>
 <nav style="max-width:1100px;margin:10px auto;padding:0 16px"><a href="/" style="display:inline-block;padding:10px 14px;border:1px solid #94a3b8;border-radius:10px;background:white;color:#17415a;font:600 14px system-ui;text-decoration:none">← Menú principal</a></nav>
 <header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">🚛</div><div><div class="brand">Recojo de Materiales</div><div class="smalltop">Registro de materiales por recoger o retirar</div></div></div></header>
@@ -371,7 +371,7 @@ window.leafletReady = new Promise(function(resolve, reject) {
       fichaBtn.addEventListener('click',()=>exportPdfReports([report]));
       const editBtn=document.createElement('button');editBtn.type='button';editBtn.className='locate';editBtn.textContent='✎ Editar';
       editBtn.addEventListener('click',()=>loadForEdit(report.id));
-      actions.append(editBtn,fichaBtn,excelBtn,deleteBtn);
+      actions.append(editBtn);if(document.documentElement.dataset.rol==='administrador')actions.append(fichaBtn,excelBtn,deleteBtn);
       const photoLinks=document.createElement('div');photoLinks.style.cssText='display:flex;flex-wrap:wrap;gap:11px;margin-top:8px';
       (report.photos||[]).forEach((p,i)=>{
         if(!p.url)return;
@@ -395,7 +395,7 @@ window.leafletReady = new Promise(function(resolve, reject) {
     return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
   // Excel REAL .xlsx se crea del lado de Python con hipervínculos reales a cada foto.
-  function exportExcelReports(reports){
+  function exportExcelReports(reports){if(document.documentElement.dataset.rol!=='administrador')return;
     if(!reports.length){notify('Todavía no hay reportes guardados.');return;}
     const rid=reports.length===1?'?id='+encodeURIComponent(reports[0].id):'';
     directDownload('/materiales/api/export/excel'+rid);
@@ -546,7 +546,7 @@ window.leafletReady = new Promise(function(resolve, reject) {
     append(`trailer\n<< /Size ${objects.length} /Root ${catalogId} 0 R >>\nstartxref\n${xref}\n%%EOF`);
     return new Blob(parts,{type:'application/pdf'});
   }
-  async function exportPdfReports(reports){
+  async function exportPdfReports(reports){if(document.documentElement.dataset.rol!=='administrador')return;
     try{
       if(!reports.length){notify('Todavía no hay reportes guardados.');return;}
       const stamp=new Date().toISOString().slice(0,10);

@@ -9,7 +9,7 @@
 #incidentsMap .incident-click-popup .leaflet-popup-content-wrapper{padding:1px}
 #incidentsMap .incident-click-popup .leaflet-popup-close-button{z-index:2;background:white;border-radius:50%}
 #incidentsMap .incident-click-popup .leaflet-popup-close-button{font-size:22px;width:25px;height:25px}
-#incidentsMap .incident-click-popup img{max-width:100%}</style></head><body><header><div><small>GESTIÓN TERRITORIAL</small><h1>Sistema Wanchaq</h1><p>Plataforma integrada de registro urbano</p></div></header><main><h2>Selecciona un módulo</h2><a href="/incidencias/"><span class="emoji">📍</span><div><strong>Incidencias Urbanas</strong><p>Registra problemas urbanos.</p></div><span class="arrow">›</span></a><a href="/espacios/"><span class="emoji">🏟️</span><div><strong>Espacios Públicos</strong><p>Registra parques, coliseos e instituciones educativas.</p></div><span class="arrow">›</span></a><a href="/materiales/"><span class="emoji">🚛</span><div><strong>Recojo de Materiales</strong><p>Registra materiales pendientes de recojo o retiro.</p></div><span class="arrow">›</span></a>  <section class="card" id="incidentsMapSection">
+#incidentsMap .incident-click-popup img{max-width:100%}</style><style>html[data-rol="colaborador"] .admin-only,html[data-rol="colaborador"] #incidentsMapSection{display:none!important}</style></head><body><header><div><small>GESTIÓN TERRITORIAL</small><h1>Sistema Wanchaq</h1><p>Plataforma integrada de registro urbano</p></div></header><main><h2>Selecciona un módulo</h2><p id="roleLabel"></p><a class="admin-only" href="/usuarios"><span class="emoji">👥</span><div><strong>Gestión de usuarios</strong><p>Crear y activar colaboradores.</p></div><span class="arrow">›</span></a><a href="/incidencias/"><span class="emoji">📍</span><div><strong>Incidencias Urbanas</strong><p>Registra problemas urbanos.</p></div><span class="arrow">›</span></a><a href="/espacios/"><span class="emoji">🏟️</span><div><strong>Espacios Públicos</strong><p>Registra parques, coliseos e instituciones educativas.</p></div><span class="arrow">›</span></a><a href="/materiales/"><span class="emoji">🚛</span><div><strong>Recojo de Materiales</strong><p>Registra materiales pendientes de recojo o retiro.</p></div><span class="arrow">›</span></a>  <section class="card" id="incidentsMapSection">
     <header class="card-head"><span class="number">🗺️</span><div><h2>Mapa general de Wanchaq</h2><p>Visualiza los registros de los tres módulos. Selecciona una categoría para filtrar los puntos. Haz clic en un pin o tócalo para ver su ficha.</p></div></header>
     <div class="card-body">
       <div class="buttons"><button type="button" id="allCategories">Mostrar todas</button><button type="button" id="noCategories">Ocultar todas</button><button type="button" class="locate" id="refreshIncidentsMap">↻ Actualizar ubicaciones</button></div>
@@ -17,8 +17,8 @@
       <div id="incidentsMap" class="map" role="application" aria-label="Mapa general de registros" style="height: min(78dvh,760px);min-height:180px;max-height:calc(100dvh - 24px)"></div>
       <p class="map-status" id="incidentsMapStatus" role="status" aria-live="polite">Cargando ubicaciones registradas…</p>
     </div>
-  </section><footer>Versión V5 piloto · Almacenamiento centralizado · <a href="/logout">Cerrar sesión</a></footer></main><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
-<script>
+  </section><footer>Versión V6 · Almacenamiento centralizado · <a href="/logout">Cerrar sesión</a></footer></main><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script>document.getElementById("roleLabel").textContent=document.documentElement.dataset.rol==="administrador"?"Administrador":"Colaborador · Consulta tus registros dentro de cada módulo";</script><script>
 // Carga alternativa del mapa sin document.write (más compatible con Safari).
 window.leafletReady = new Promise(function(resolve, reject) {
   if (window.L) { resolve(); return; }
@@ -32,7 +32,7 @@ window.leafletReady = new Promise(function(resolve, reject) {
 });
 </script>
 <script>
-(function(){const $=id=>document.getElementById(id);
+(function(){if(document.documentElement.dataset.rol!=="administrador")return;const $=id=>document.getElementById(id);
   async function api(path, options={}) {
     let response;
     try { response=await fetch(path,{cache:'no-store',...options}); }
