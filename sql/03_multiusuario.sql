@@ -1,0 +1,27 @@
+BEGIN;
+ALTER TABLE public.perfiles ADD COLUMN IF NOT EXISTS apellidos text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS celular text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS correo text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS pendiente boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS cambio_clave boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS sesion_desde bigint NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS permisos jsonb NOT NULL DEFAULT '{"incidencias":true,"espacios":true,"materiales":true,"consultar":true,"editar":true}'::jsonb;
+UPDATE public.perfiles p SET correo=coalesce(lower(u.email),'') FROM auth.users u WHERE u.id=p.id AND p.correo='';
+ALTER TABLE public.registros ADD COLUMN IF NOT EXISTS autor_historico uuid, ADD COLUMN IF NOT EXISTS nombre_autor text;
+UPDATE public.registros r SET autor_historico=r.usuario_id,nombre_autor=trim(p.nombre||' '||p.apellidos) FROM public.perfiles p WHERE p.id=r.usuario_id AND r.autor_historico IS NULL;
+CREATE OR REPLACE FUNCTION public.wanchaq_autor() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN NEW.autor_historico:=NEW.usuario_id; SELECT trim(nombre||' '||apellidos) INTO NEW.nombre_autor FROM perfiles WHERE id=NEW.usuario_id; RETURN NEW; END; $$;
+DROP TRIGGER IF EXISTS wanchaq_autor ON public.registros;
+CREATE TRIGGER wanchaq_autor BEFORE INSERT ON public.registros FOR EACH ROW EXECUTE FUNCTION public.wanchaq_autor();
+CREATE INDEX IF NOT EXISTS idx_registros_autor_historico ON public.registros(autor_historico);
+CREATE TABLE IF NOT EXISTS public.solicitudes_clave(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, usuario_id uuid REFERENCES auth.users(id) ON DELETE SET NULL, nombre text NOT NULL, estado text NOT NULL DEFAULT 'pendiente' CHECK(estado IN ('pendiente','atendida','rechazada')), creado_en timestamptz NOT NULL DEFAULT now(), atendido_en timestamptz, atendido_por uuid REFERENCES auth.users(id) ON DELETE SET NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS una_solicitud_pendiente ON public.solicitudes_clave(usuario_id) WHERE estado='pendiente';
+ALTER TABLE public.solicitudes_clave ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.solicitudes_clave FROM anon,authenticated;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.solicitudes_clave TO service_role;
+GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT DELETE ON public.perfiles TO service_role;
+-- Limitación persistente por hash de dirección y acción, sin almacenar la IP en claro.
+CREATE TABLE IF NOT EXISTS public.wanchaq_limites(clave text PRIMARY KEY, ventana timestamptz NOT NULL, cantidad integer NOT NULL);
+ALTER TABLE public.wanchaq_limites ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.wanchaq_limites FROM anon,authenticated;
+CREATE OR REPLACE FUNCTION public.wanchaq_limitar(p_clave text,p_max integer) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE n integer; BEGIN DELETE FROM wanchaq_limites WHERE ventana < now()-interval '1 day'; INSERT INTO wanchaq_limites VALUES(p_clave,date_trunc('hour',now()),1) ON CONFLICT(clave) DO UPDATE SET cantidad=CASE WHEN wanchaq_limites.ventana=excluded.ventana THEN wanchaq_limites.cantidad+1 ELSE 1 END, ventana=excluded.ventana RETURNING cantidad INTO n; RETURN n<=p_max; END; $$;
+REVOKE ALL ON FUNCTION public.wanchaq_limitar(text,integer) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.wanchaq_limitar(text,integer) TO service_role;
+CREATE OR REPLACE FUNCTION public.wanchaq_totales_colaboradores() RETURNS TABLE(id uuid,total bigint,ultimo timestamptz) LANGUAGE sql SECURITY DEFINER SET search_path=public AS $$ SELECT p.id,count(r.id),max(r.fecha_hora) FROM perfiles p LEFT JOIN registros r ON r.usuario_id=p.id WHERE p.rol='colaborador' GROUP BY p.id; $$;
+REVOKE ALL ON FUNCTION public.wanchaq_totales_colaboradores() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.wanchaq_totales_colaboradores() TO service_role;
+COMMIT;

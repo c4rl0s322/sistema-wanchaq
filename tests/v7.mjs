@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import worker from '../src/worker.js';
+const uid='11111111-1111-1111-1111-111111111111', other='22222222-2222-2222-2222-222222222222', origin='https://wanchaq.example';
+const env={SUPABASE_URL:'https://mock.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_mock',SUPABASE_SECRET_KEY:'sb_secret_mock',ASSETS:{fetch:async()=>new Response('<html lang="es">mapa',{headers:{'Content-Type':'text/html'}})}};
+let profile={id:uid,rol:'colaborador',activo:true,pendiente:false,permisos:{incidencias:false,espacios:true,materiales:true,consultar:true,editar:false}}, inserted=null, authCreate=null, recoveries=0, scope=null;
+globalThis.fetch=async(u,o={})=>{const url=new URL(u),p=url.pathname,method=o.method||'GET';if(p==='/auth/v1/user')return Response.json({id:uid,email:'u@example.com'});if(p==='/rest/v1/rpc/wanchaq_limitar')return Response.json(true);if(p==='/auth/v1/admin/users'&&method==='POST'){authCreate=JSON.parse(o.body);return Response.json({id:other});}if(p==='/rest/v1/perfiles'){if(method==='POST'){inserted=JSON.parse(o.body);return new Response(null,{status:201});}if(url.searchParams.has('correo'))return Response.json([{id:other,nombre:'Ana',apellidos:'Pérez'}]);return Response.json([profile]);}if(p==='/rest/v1/solicitudes_clave'&&method==='POST'){recoveries++;return new Response(null,{status:201});}if(p==='/rest/v1/registros'){scope=url.searchParams;return Response.json([]);}throw Error(p);};
+const req=(p,o={})=>worker.fetch(new Request(origin+p,o),env),h={Cookie:'wanchaq_session=mock',Origin:origin,'Content-Type':'application/json'},form=(p,b)=>req(p,{method:'POST',headers:{Origin:origin},body:new URLSearchParams(b)});
+assert.equal((await req('/incidencias/api/reportes',{method:'POST',headers:h,body:'{}'})).status,403);
+assert.equal((await req('/espacios/api/reportes/2',{method:'PUT',headers:h,body:'{}'})).status,403);
+assert.equal((await req('/espacios/api/reportes',{headers:h})).status,200);assert.equal(scope.get('usuario_id'),'eq.'+uid);
+profile.permisos.consultar=false;assert.equal((await req('/espacios/api/reportes',{headers:h})).status,403);
+profile.cambio_clave=true;assert.equal((await req('/espacios/api/reportes',{headers:h})).status,403);assert.equal((await req('/',{headers:h})).headers.get('Location'),'/cambiar-clave');
+profile.cambio_clave=false;profile.pendiente=true;assert.equal((await req('/api/session',{headers:h})).status,401);
+const resp=await form('/registro',{nombre:'Ana',apellidos:'Pérez',celular:'987654321',email:'ana@example.com',password:'segura123',confirm:'segura123',rol:'administrador'});assert.equal(resp.status,200);assert.equal(inserted.rol,'colaborador');assert.equal(inserted.activo,false);assert.equal(inserted.pendiente,true);assert.equal(authCreate.email_confirm,true);
+await form('/recuperar',{email:'ana@example.com',celular:'987654321'});assert.equal(recoveries,1);
+profile={...profile,rol:'administrador',activo:true,pendiente:false};assert.equal((await req('/incidencias/api/reportes?autor='+other,{headers:h})).status,200);assert.equal(scope.get('autor_historico'),'eq.'+other);
+assert.equal((await req('/mapa-colaborador?autor='+other,{headers:h})).status,200);console.log('V7: autorregistro, recuperación, permisos, cambio obligatorio y mapa filtrado: pruebas simuladas OK');

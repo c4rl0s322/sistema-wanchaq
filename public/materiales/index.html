@@ -40,7 +40,7 @@
     .edit-banner[hidden]{display:none}
     #reportForm[hidden],#homeMenu[hidden]{display:none!important}
     </style>
-<style>html[data-rol="colaborador"] :is(#downloadExcel,#printLatest,#exportExcelAll,#exportPdfAll,#exportExcelPhotos,#exportAll,.backup-options){display:none!important}</style></head>
+<style>html[data-rol="colaborador"] :is(#downloadExcel,#printLatest,#exportExcelAll,#exportPdfAll,#exportExcelPhotos,#exportAll,.backup-options){display:none!important}</style><style>html[data-materiales="no"] #homeMenu,html[data-consultar="no"] #savedReports,html[data-materiales="no"] #newReport{display:none!important}</style></head>
 <body>
 <nav style="max-width:1100px;margin:10px auto;padding:0 16px"><a href="/" style="display:inline-block;padding:10px 14px;border:1px solid #94a3b8;border-radius:10px;background:white;color:#17415a;font:600 14px system-ui;text-decoration:none">← Menú principal</a></nav>
 <header class="top"><div class="top-inner"><div class="logo" aria-hidden="true">🚛</div><div><div class="brand">Recojo de Materiales</div><div class="smalltop">Registro de materiales por recoger o retirar</div></div></div></header>
@@ -361,7 +361,7 @@ window.leafletReady = new Promise(function(resolve, reject) {
       const heading=document.createElement('strong');
       heading.textContent='Reporte #'+report.id+' · '+report.via;
       const detail=document.createElement('p');detail.className='help';
-      detail.textContent=formatDate(report.fecha_hora)+' · '+(report.material||'Sin material indicado')+' · '+(report.photos||[]).length+' fotografía(s) · GPS: '+report.latitud+', '+report.longitud;
+      detail.textContent=(report.nombre_autor?'Autor: '+report.nombre_autor+' · ':'')+formatDate(report.fecha_hora)+' · '+(report.material||'Sin material indicado')+' · '+(report.photos||[]).length+' fotografía(s) · GPS: '+report.latitud+', '+report.longitud;
       const actions=document.createElement('div');actions.className='buttons';actions.style.margin='8px 0 0';
       const deleteBtn=document.createElement('button');deleteBtn.type='button';deleteBtn.className='ghost';deleteBtn.textContent='Eliminar';
       deleteBtn.addEventListener('click',async()=>{if(saving||editLoading)return;if(confirm('¿Eliminar definitivamente el reporte #'+report.id+' de la nube y todas sus fotografías?')){try{await deleteReport(report.id);if(editingId===report.id)cancelEditing();if(lastReport===report.id)lastReport=null;await refreshSavedReports();}catch(err){alert(err.message);}}});
@@ -371,7 +371,7 @@ window.leafletReady = new Promise(function(resolve, reject) {
       fichaBtn.addEventListener('click',()=>exportPdfReports([report]));
       const editBtn=document.createElement('button');editBtn.type='button';editBtn.className='locate';editBtn.textContent='✎ Editar';
       editBtn.addEventListener('click',()=>loadForEdit(report.id));
-      actions.append(editBtn);if(document.documentElement.dataset.rol==='administrador')actions.append(fichaBtn,excelBtn,deleteBtn);
+      if(document.documentElement.dataset.editar!=="no"&&document.documentElement.dataset.materiales!=="no")actions.append(editBtn);if(document.documentElement.dataset.rol==='administrador')actions.append(fichaBtn,excelBtn,deleteBtn);
       const photoLinks=document.createElement('div');photoLinks.style.cssText='display:flex;flex-wrap:wrap;gap:11px;margin-top:8px';
       (report.photos||[]).forEach((p,i)=>{
         if(!p.url)return;
